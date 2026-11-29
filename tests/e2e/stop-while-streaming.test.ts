@@ -1,7 +1,7 @@
 import { createServer, type ServerResponse } from "node:http";
 import { expect, test } from "@playwright/test";
 
-test("stop button stays available after the first streamed text", async ({
+test("stop cancels generation after the first streamed text", async ({
   page,
 }) => {
   let socket: ServerResponse | undefined;
@@ -87,10 +87,20 @@ test("stop button stays available after the first streamed text", async ({
     await expect(
       page.getByTestId("message-content").filter({ hasText: "First sentence." })
     ).toBeVisible({ timeout: 15_000 });
-    await page.waitForTimeout(250);
+    expect(held.destroyed).toBe(false);
+    let responseAborted = false;
+    held.once("close", () => {
+      responseAborted = !held.writableFinished;
+    });
 
-    await expect(stopButton).toBeVisible({ timeout: 5000 });
-    await expect(stopButton).toBeEnabled();
+    await stopButton.click({ timeout: 5000 });
+    await expect(page.getByTestId("send-button")).toBeVisible({ timeout: 5000 });
+    await expect
+      .poll(() => responseAborted, {
+        message: "Stop should close the unfinished chat response",
+        timeout: 5000,
+      })
+      .toBe(true);
   } finally {
     socket?.end();
     server.closeAllConnections();
