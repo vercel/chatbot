@@ -1,10 +1,10 @@
 "use client";
 
-import { isAfter } from "date-fns";
 import { motion } from "framer-motion";
 import { ChevronLeftIcon, ChevronRightIcon, DiffIcon } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import { useCallback, useState } from "react";
+import { toast } from "sonner";
 import { useSWRConfig } from "swr";
 import { useArtifact } from "@/hooks/use-artifact";
 import type { Document } from "@/lib/db/schema";
@@ -55,35 +55,23 @@ export const VersionFooter = ({
     setIsMutating(true);
 
     try {
-      await mutate(
-        `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/document?id=${artifact.documentId}`,
-        await fetch(
-          `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/document?id=${artifact.documentId}&timestamp=${getDocumentTimestampByIndex(
-            documents,
-            currentVersionIndex
-          )}`,
-          {
-            method: "DELETE",
-          }
-        ),
-        {
-          optimisticData: documents
-            ? [
-                ...documents.filter((document) =>
-                  isAfter(
-                    new Date(document.createdAt),
-                    new Date(
-                      getDocumentTimestampByIndex(
-                        documents,
-                        currentVersionIndex
-                      )
-                    )
-                  )
-                ),
-              ]
-            : [],
-        }
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/document?id=${artifact.documentId}&timestamp=${getDocumentTimestampByIndex(
+          documents,
+          currentVersionIndex
+        )}`,
+        { method: "DELETE" }
       );
+
+      if (!response.ok) {
+        throw new Error("Could not restore this version.");
+      }
+
+      await mutate(
+        `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/document?id=${artifact.documentId}`
+      );
+    } catch {
+      toast.error("Could not restore this version. Please try again.");
     } finally {
       setIsMutating(false);
     }
