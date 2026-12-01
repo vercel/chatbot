@@ -1,5 +1,6 @@
 "use client";
 
+import { isAfter } from "date-fns";
 import { motion } from "framer-motion";
 import { ChevronLeftIcon, ChevronRightIcon, DiffIcon } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
@@ -54,21 +55,33 @@ export const VersionFooter = ({
 
     setIsMutating(true);
 
+    const timestamp = getDocumentTimestampByIndex(
+      documents,
+      currentVersionIndex
+    );
+    const remainingDocuments = documents.filter(
+      (document) => !isAfter(new Date(document.createdAt), new Date(timestamp))
+    );
+
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/document?id=${artifact.documentId}&timestamp=${getDocumentTimestampByIndex(
-          documents,
-          currentVersionIndex
-        )}`,
-        { method: "DELETE" }
-      );
+      await mutate<Document[]>(
+        `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/document?id=${artifact.documentId}`,
+        async () => {
+          const response = await fetch(
+            `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/document?id=${artifact.documentId}&timestamp=${timestamp}`,
+            { method: "DELETE" }
+          );
 
-      if (!response.ok) {
-        throw new Error("Could not restore this version.");
-      }
+          if (!response.ok) {
+            throw new Error("Could not restore this version.");
+          }
 
-      await mutate(
-        `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/document?id=${artifact.documentId}`
+          return remainingDocuments;
+        },
+        {
+          optimisticData: remainingDocuments,
+          rollbackOnError: true,
+        }
       );
     } catch {
       toast.error("Could not restore this version. Please try again.");
