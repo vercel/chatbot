@@ -1,8 +1,9 @@
 import { memo, type ReactNode, useCallback, useState } from "react";
 import { toast } from "sonner";
+import { artifactDefinitions } from "@/lib/artifacts/client";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
-import { artifactDefinitions, type UIArtifact } from "./artifact";
+import type { UIArtifact } from "./artifact";
 import type { ArtifactActionContext } from "./create-artifact";
 
 type ArtifactActionsProps = {
