@@ -33,8 +33,8 @@ export const editDocument = ({ session, dataStream }: EditDocumentProps) =>
       }
 
       const updated = replace_all
-        ? document.content.replaceAll(old_string, new_string)
-        : document.content.replace(old_string, new_string);
+        ? document.content.replaceAll(old_string, () => new_string)
+        : document.content.replace(old_string, () => new_string);
 
       await saveDocument({
         content: updated,
