@@ -181,7 +181,6 @@ export async function POST(request: Request) {
     };
 
     if (message?.role === "user") {
-      await recordMessageUsage({ userId: session.user.id });
       await saveMessages({
         messages: [
           {
@@ -194,6 +193,9 @@ export async function POST(request: Request) {
           },
         ],
       });
+      // Recorded only after the message is saved, so a failed save does not
+      // use up the hourly limit.
+      await recordMessageUsage({ userId: session.user.id });
     }
 
     const modelConfig = chatModels.find((m) => m.id === chatModel);
