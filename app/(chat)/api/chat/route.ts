@@ -35,6 +35,7 @@ import {
   getChatById,
   getMessageCountByUserId,
   getMessagesByChatId,
+  recordMessageUsage,
   saveChat,
   saveMessages,
   updateChatTitleById,
@@ -107,7 +108,7 @@ export async function POST(request: Request) {
       id: session.user.id,
     });
 
-    if (messageCount > entitlementsByUserType[userType].maxMessagesPerHour) {
+    if (messageCount >= entitlementsByUserType[userType].maxMessagesPerHour) {
       return new ChatbotError("rate_limit:chat").toResponse();
     }
 
@@ -192,6 +193,9 @@ export async function POST(request: Request) {
           },
         ],
       });
+      // Recorded only after the message is saved, so a failed save does not
+      // use up the hourly limit.
+      await recordMessageUsage({ userId: session.user.id });
     }
 
     const modelConfig = chatModels.find((m) => m.id === chatModel);

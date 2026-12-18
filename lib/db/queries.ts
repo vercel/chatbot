@@ -24,6 +24,7 @@ import {
   type DBMessage,
   document,
   message,
+  messageUsage,
   type Suggestion,
   stream,
   suggestion,
@@ -528,6 +529,16 @@ export async function updateChatTitleById({
   }
 }
 
+export async function recordMessageUsage({ userId }: { userId: string }) {
+  try {
+    return await db
+      .insert(messageUsage)
+      .values({ createdAt: new Date(), userId });
+  } catch (error) {
+    throw new ChatbotError("bad_request:database", { cause: error });
+  }
+}
+
 export async function getMessageCountByUserId({
   id,
   differenceInHours,
@@ -540,15 +551,15 @@ export async function getMessageCountByUserId({
       Date.now() - differenceInHours * 60 * 60 * 1000
     );
 
+    // Counted from MessageUsage rather than from Message_v2, because messages
+    // are removed when the user deletes a chat and the limit must not reset.
     const [stats] = await db
-      .select({ count: count(message.id) })
-      .from(message)
-      .innerJoin(chat, eq(message.chatId, chat.id))
+      .select({ count: count(messageUsage.id) })
+      .from(messageUsage)
       .where(
         and(
-          eq(chat.userId, id),
-          gte(message.createdAt, cutoffTime),
-          eq(message.role, "user")
+          eq(messageUsage.userId, id),
+          gte(messageUsage.createdAt, cutoffTime)
         )
       )
       .execute();

@@ -117,6 +117,18 @@ export const suggestion = pgTable(
 
 export type Suggestion = InferSelectModel<typeof suggestion>;
 
+// One row per user message sent, kept when chats are deleted so that
+// deleting chat history does not reset the hourly message limit.
+export const messageUsage = pgTable("MessageUsage", {
+  createdAt: timestamp("createdAt").notNull(),
+  id: uuid("id").primaryKey().notNull().defaultRandom(),
+  userId: uuid("userId")
+    .notNull()
+    .references(() => user.id),
+});
+
+export type MessageUsage = InferSelectModel<typeof messageUsage>;
+
 export const stream = pgTable(
   "Stream",
   {
