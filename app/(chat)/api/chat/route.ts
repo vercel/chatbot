@@ -35,6 +35,7 @@ import {
   getChatById,
   getMessageCountByUserId,
   getMessagesByChatId,
+  recordMessageUsage,
   saveChat,
   saveMessages,
   updateChatTitleById,
@@ -107,7 +108,7 @@ export async function POST(request: Request) {
       id: session.user.id,
     });
 
-    if (messageCount > entitlementsByUserType[userType].maxMessagesPerHour) {
+    if (messageCount >= entitlementsByUserType[userType].maxMessagesPerHour) {
       return new ChatbotError("rate_limit:chat").toResponse();
     }
 
@@ -180,6 +181,7 @@ export async function POST(request: Request) {
     };
 
     if (message?.role === "user") {
+      await recordMessageUsage({ userId: session.user.id });
       await saveMessages({
         messages: [
           {
