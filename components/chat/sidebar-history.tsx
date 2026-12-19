@@ -25,7 +25,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import type { Chat } from "@/lib/db/schema";
-import { fetcher } from "@/lib/utils";
+import { fetcher, fetchWithErrorHandlers } from "@/lib/utils";
 import { LoaderIcon } from "./icons";
 import { ChatItem } from "./sidebar-history-item";
 
@@ -127,13 +127,26 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
     ? paginatedChatHistories.every((page) => page.chats.length === 0)
     : false;
 
-  const handleDelete = useCallback(() => {
+  const handleDelete = useCallback(async () => {
     const chatToDelete = deleteId;
-    const isCurrentChat = pathname === `/chat/${chatToDelete}`;
-
     setShowDeleteDialog(false);
 
-    if (isCurrentChat) {
+    if (!chatToDelete) {
+      return;
+    }
+
+    const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+    try {
+      await fetchWithErrorHandlers(`${base}/api/chat?id=${chatToDelete}`, {
+        method: "DELETE",
+        redirect: "error",
+      });
+    } catch {
+      toast.error("Failed to delete chat");
+      return;
+    }
+
+    if (window.location.pathname === `${base}/chat/${chatToDelete}`) {
       router.replace("/");
     }
 
@@ -146,13 +159,8 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
       }
     });
 
-    fetch(
-      `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/chat?id=${chatToDelete}`,
-      { method: "DELETE" }
-    );
-
     toast.success("Chat deleted");
-  }, [deleteId, mutate, pathname, router]);
+  }, [deleteId, mutate, router]);
 
   const handleShowDeleteDialog = useCallback((chatId: string) => {
     setDeleteId(chatId);
