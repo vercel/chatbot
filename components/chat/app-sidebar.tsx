@@ -32,6 +32,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { fetchWithErrorHandlers } from "@/lib/utils";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -67,15 +68,22 @@ export function AppSidebar({ user }: { user: User | undefined }) {
     setShowDeleteAllDialog(true);
   }, []);
 
-  const handleDeleteAll = useCallback(() => {
+  const handleDeleteAll = useCallback(async () => {
     setShowDeleteAllDialog(false);
+
+    try {
+      await fetchWithErrorHandlers(
+        `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/history`,
+        { method: "DELETE", redirect: "error" }
+      );
+    } catch {
+      toast.error("Failed to delete all chats");
+      return;
+    }
+
     router.replace("/");
     mutate(unstable_serialize(getChatHistoryPaginationKey), [], {
       revalidate: false,
-    });
-
-    fetch(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/history`, {
-      method: "DELETE",
     });
 
     toast.success("All chats deleted");
