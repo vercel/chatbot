@@ -69,6 +69,7 @@ export function AppSidebar({ user }: { user: User | undefined }) {
   }, []);
 
   const handleDeleteAll = useCallback(async () => {
+    const initialPath = window.location.pathname;
     setShowDeleteAllDialog(false);
 
     try {
@@ -81,10 +82,10 @@ export function AppSidebar({ user }: { user: User | undefined }) {
       return;
     }
 
-    router.replace("/");
-    mutate(unstable_serialize(getChatHistoryPaginationKey), [], {
-      revalidate: false,
-    });
+    if (window.location.pathname === initialPath) {
+      router.replace("/");
+    }
+    mutate(unstable_serialize(getChatHistoryPaginationKey));
 
     toast.success("All chats deleted");
   }, [mutate, router]);
