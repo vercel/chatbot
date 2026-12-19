@@ -59,3 +59,60 @@ test.describe("Chat Input Features", () => {
     await expect(input).toContainText("Line 1");
   });
 });
+
+test.describe("Chat deletion", () => {
+  const title = "Keep this conversation";
+
+  test.beforeEach(async ({ baseURL, context, page }) => {
+    await context.addCookies([
+      { name: "sidebar_state", url: baseURL, value: "true" },
+    ]);
+    await page.route("**/api/history*", (route) => {
+      if (route.request().method() === "DELETE") {
+        return route.abort();
+      }
+      return route.fulfill({
+        json: {
+          chats: [
+            {
+              createdAt: new Date().toISOString(),
+              id: "a39cb54b-6f09-421a-85c0-01ca48738328",
+              title,
+              visibility: "private",
+            },
+          ],
+          hasMore: false,
+        },
+      });
+    });
+    await page.goto("/");
+    await expect(page.getByText(title)).toBeVisible();
+  });
+
+  test("keeps the chat when the server rejects deletion", async ({ page }) => {
+    await page.route("**/api/chat?*", (route) =>
+      route.fulfill({ json: { code: "forbidden:chat" }, status: 403 })
+    );
+    const chat = page.getByRole("listitem").filter({ hasText: title });
+    await chat.hover();
+    await chat.getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    await expect(page.getByText("Failed to delete chat")).toBeVisible();
+    await expect(page.getByText(title)).toBeVisible();
+    await expect(page.getByText("Chat deleted")).toHaveCount(0);
+  });
+
+  test("keeps history when deleting all chats fails", async ({ page }) => {
+    await page.getByRole("button", { name: "Delete all", exact: true }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete All" })
+      .click();
+
+    await expect(page.getByText("Failed to delete all chats")).toBeVisible();
+    await expect(page.getByText(title)).toBeVisible();
+    await expect(page.getByText("All chats deleted")).toHaveCount(0);
+  });
+});
