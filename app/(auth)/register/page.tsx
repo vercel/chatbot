@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useActionState, useEffect, useState } from "react";
+import { AnyOAuthButton } from "@/components/chat/anyoauth-button";
 import { AuthForm } from "@/components/chat/auth-form";
 import { SubmitButton } from "@/components/chat/submit-button";
 import { toast } from "@/components/chat/toast";
@@ -61,6 +62,7 @@ export default function Page() {
           </Link>
         </p>
       </AuthForm>
+      <AnyOAuthButton />
     </>
   );
 }

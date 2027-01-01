@@ -3,7 +3,12 @@ import NextAuth, { type DefaultSession } from "next-auth";
 import type { DefaultJWT } from "next-auth/jwt";
 import Credentials from "next-auth/providers/credentials";
 import { DUMMY_PASSWORD } from "@/lib/constants";
-import { createGuestUser, getUser } from "@/lib/db/queries";
+import {
+  createGuestUser,
+  getOrCreateOAuthUser,
+  getUser,
+} from "@/lib/db/queries";
+import { ANYOAUTH_PROVIDER_ID, buildAnyOAuthProvider } from "./anyoauth";
 import { authConfig } from "./auth.config";
 
 export type UserType = "guest" | "regular";
@@ -18,6 +23,7 @@ declare module "next-auth" {
 
   interface User {
     email?: string | null;
+    emailVerified?: boolean | null;
     id?: string;
     type: UserType;
   }
@@ -30,6 +36,8 @@ declare module "next-auth/jwt" {
   }
 }
 
+const anyOAuthProvider = buildAnyOAuthProvider();
+
 export const {
   handlers: { GET, POST },
   auth,
@@ -38,7 +46,26 @@ export const {
 } = NextAuth({
   ...authConfig,
   callbacks: {
-    jwt({ token, user }) {
+    async jwt({ token, user, account }) {
+      if (account?.provider === ANYOAUTH_PROVIDER_ID && user) {
+        if (!user.email) {
+          throw new Error("AnyOAuth did not return an email address.");
+        }
+        if (!user.emailVerified) {
+          throw new Error("AnyOAuth did not verify this email address.");
+        }
+
+        const dbUser = await getOrCreateOAuthUser({
+          email: user.email,
+          image: user.image ?? null,
+          name: user.name ?? null,
+        });
+
+        token.id = dbUser.id;
+        token.type = "regular";
+        return token;
+      }
+
       if (user) {
         token.id = user.id as string;
         token.type = user.type;
@@ -56,6 +83,7 @@ export const {
     },
   },
   providers: [
+    ...(anyOAuthProvider ? [anyOAuthProvider] : []),
     Credentials({
       async authorize(credentials) {
         const email = String(credentials.email ?? "");
