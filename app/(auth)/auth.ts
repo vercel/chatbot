@@ -23,6 +23,7 @@ declare module "next-auth" {
 
   interface User {
     email?: string | null;
+    emailVerified?: boolean | null;
     id?: string;
     type: UserType;
   }
@@ -46,7 +47,14 @@ export const {
   ...authConfig,
   callbacks: {
     async jwt({ token, user, account }) {
-      if (account?.provider === ANYOAUTH_PROVIDER_ID && user?.email) {
+      if (account?.provider === ANYOAUTH_PROVIDER_ID && user) {
+        if (!user.email) {
+          throw new Error("AnyOAuth did not return an email address.");
+        }
+        if (!user.emailVerified) {
+          throw new Error("AnyOAuth did not verify this email address.");
+        }
+
         const dbUser = await getOrCreateOAuthUser({
           email: user.email,
           image: user.image ?? null,

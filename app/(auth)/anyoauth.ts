@@ -74,6 +74,7 @@ export const buildAnyOAuthProvider = (
 
       return {
         email,
+        emailVerified: profile.emailVerified === true,
         id: subject,
         image: profile.avatarUrl || null,
         name,

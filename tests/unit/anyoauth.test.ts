@@ -73,6 +73,7 @@ describe("AnyOAuth provider", () => {
       profile: AnyOAuthProfile
     ) => {
       email: string;
+      emailVerified: boolean;
       id: string;
       image: string | null;
       name: string;
@@ -83,12 +84,14 @@ describe("AnyOAuth provider", () => {
       profile({
         avatarUrl: "https://example.com/ada.png",
         email: "ada@example.com",
+        emailVerified: true,
         name: "Ada Lovelace",
         subject: "sub_123",
         username: "ada",
       }),
       {
         email: "ada@example.com",
+        emailVerified: true,
         id: "sub_123",
         image: "https://example.com/ada.png",
         name: "Ada Lovelace",
@@ -103,6 +106,7 @@ describe("AnyOAuth provider", () => {
       }),
       {
         email: "ada@example.com",
+        emailVerified: false,
         id: "sub_123",
         image: null,
         name: "ada",

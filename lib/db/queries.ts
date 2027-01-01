@@ -81,6 +81,7 @@ export async function getOrCreateOAuthUser({
       const [updated] = await db
         .update(user)
         .set({
+          emailVerified: true,
           image: image ?? existing.image,
           name: name ?? existing.name,
           updatedAt: new Date(),
@@ -95,6 +96,7 @@ export async function getOrCreateOAuthUser({
       .insert(user)
       .values({
         email,
+        emailVerified: true,
         image: image ?? null,
         name: name ?? null,
       })

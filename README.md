@@ -79,6 +79,6 @@ AnyOAuth is an OAuth 2.0 broker for Google, GitHub and passwordless email. The p
 2. Set `ANYOAUTH_CLIENT_ID` and `ANYOAUTH_CLIENT_SECRET` (and optionally `ANYOAUTH_PROVIDER=google|github|email`, default `google`).
 3. Set `NEXT_PUBLIC_ANYOAUTH_ENABLED=true` to show the **Continue with AnyOAuth** button on `/login` and `/register`.
 
-The provider uses PKCE S256 and the normalized AnyOAuth profile (`subject`, `name`, `username`, `email`, `avatarUrl`). On first sign-in it creates a `regular` user row in `User` (by email) so chats and documents work like password accounts; existing password accounts with the same email are not linked automatically.
+The provider uses PKCE S256 and the normalized AnyOAuth profile (`subject`, `name`, `username`, `email`, `emailVerified`, `avatarUrl`). On first sign-in it creates a `regular` user row in `User` (by email) so chats and documents work like password accounts. Sign-in requires AnyOAuth to report `emailVerified: true`; unverified emails are rejected, and existing password accounts with the same email are not linked automatically.
 
 Docs: https://anyoauth.com/integrations/
