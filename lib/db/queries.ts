@@ -56,6 +56,65 @@ export async function createUser(email: string, password: string) {
   }
 }
 
+export async function getOrCreateOAuthUser({
+  email,
+  name,
+  image,
+}: {
+  email: string;
+  name?: string | null;
+  image?: string | null;
+}) {
+  try {
+    const [existing] = await db
+      .select()
+      .from(user)
+      .where(eq(user.email, email));
+
+    if (existing) {
+      if (existing.password) {
+        throw new Error(
+          "An account with this email already exists. Sign in with your password."
+        );
+      }
+
+      const [updated] = await db
+        .update(user)
+        .set({
+          image: image ?? existing.image,
+          name: name ?? existing.name,
+          updatedAt: new Date(),
+        })
+        .where(eq(user.id, existing.id))
+        .returning();
+
+      return updated;
+    }
+
+    const [created] = await db
+      .insert(user)
+      .values({
+        email,
+        image: image ?? null,
+        name: name ?? null,
+      })
+      .returning();
+
+    return created;
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message.startsWith("An account with this email already exists")
+    ) {
+      throw error;
+    }
+
+    throw new ChatbotError("bad_request:database", {
+      cause: error,
+    });
+  }
+}
+
 export async function createGuestUser() {
   const email = `guest-${Date.now()}`;
   const password = generateHashedPassword(generateUUID());

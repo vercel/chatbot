@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { createUser, getUser } from "@/lib/db/queries";
 
+import { ANYOAUTH_PROVIDER_ID } from "./anyoauth";
 import { signIn } from "./auth";
 
 const authFormSchema = z.object({
@@ -13,6 +14,10 @@ const authFormSchema = z.object({
 
 export type LoginActionState = {
   status: "idle" | "in_progress" | "success" | "failed" | "invalid_data";
+};
+
+export const loginWithAnyOAuth = async () => {
+  await signIn(ANYOAUTH_PROVIDER_ID, { redirectTo: "/" });
 };
 
 export const login = async (

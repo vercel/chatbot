@@ -33,6 +33,7 @@
   - [Vercel Blob](https://vercel.com/storage/blob) for efficient file storage
 - [Auth.js](https://authjs.dev)
   - Simple and secure authentication
+  - Optional [AnyOAuth](https://anyoauth.com/integrations/) sign-in (Google, GitHub or passwordless email)
 
 ## Model Providers
 
@@ -69,3 +70,15 @@ pnpm dev
 ```
 
 Your app template should now be running on [localhost:3000](http://localhost:3000).
+
+### Optional: AnyOAuth sign-in
+
+AnyOAuth is an OAuth 2.0 broker for Google, GitHub and passwordless email. The provider is optional and only registered when both `ANYOAUTH_CLIENT_ID` and `ANYOAUTH_CLIENT_SECRET` are set.
+
+1. Create an AnyOAuth project and add the callback URL `https://your-app.example/api/auth/callback/anyoauth`.
+2. Set `ANYOAUTH_CLIENT_ID` and `ANYOAUTH_CLIENT_SECRET` (and optionally `ANYOAUTH_PROVIDER=google|github|email`, default `google`).
+3. Set `NEXT_PUBLIC_ANYOAUTH_ENABLED=true` to show the **Continue with AnyOAuth** button on `/login` and `/register`.
+
+The provider uses PKCE S256 and the normalized AnyOAuth profile (`subject`, `name`, `username`, `email`, `avatarUrl`). On first sign-in it creates a `regular` user row in `User` (by email) so chats and documents work like password accounts; existing password accounts with the same email are not linked automatically.
+
+Docs: https://anyoauth.com/integrations/
